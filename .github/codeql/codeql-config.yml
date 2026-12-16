@@ -1,0 +1,13 @@
+# What CodeQL leaves out when it scans this repository.
+#
+# Test code is left out. A test calls the relay with made-up keys and tokens, and
+# CodeQL would report each one as a hard-coded credential. A made-up key in a
+# test is not a leaked one. Nothing under these paths is deployed.
+#
+# Secret scanning is separate and still reads these files, so a real key pasted
+# into a test is still caught.
+#
+# The scan is GitHub's default setup, which reads this file only through the
+# repository property `github-codeql-config-file`.
+paths-ignore:
+  - "tests/**"
