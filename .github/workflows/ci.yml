@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run for the push before it. Runs on main
+# are never cancelled: each one is the record for its own commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # One job that always runs, with no "documentation only" skip: it is the required
+  # check and must always report. Tools come from the runner, not from Nix.
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      # Ubuntu 24.04's own package, so no third-party action is needed for it.
+      - name: just
+        run: sudo apt-get update && sudo apt-get install -y just
+      - run: just setup
+      - run: just ci
+      # GitHub's artifact storage timing out says nothing about the code, so the
+      # upload cannot turn the job red; the step after it says so instead.
+      - name: junit
+        id: junit
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit
+          path: .hulahoop/junit.xml
+          if-no-files-found: ignore
+      - name: say the test report was not stored
+        if: always() && steps.junit.outcome == 'failure'
+        run: |
+          echo "::warning::The test report junit was not stored: its upload failed."
+          echo "The test report \`junit\` was not stored: its upload failed. The job's result is that of its tests." >> "$GITHUB_STEP_SUMMARY"

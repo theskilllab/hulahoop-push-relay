@@ -1,0 +1,14 @@
+# pnpm refuses to run a package's install script unless it is listed here, and a
+# clean install then fails with ERR_PNPM_IGNORED_BUILDS. esbuild and workerd each
+# fetch their binary in that script.
+allowBuilds:
+  esbuild: true
+  workerd: true
+# pnpm holds back a release younger than its minimum release age (a day by default).
+# These pinned versions were that new when they were chosen, so pnpm wrote them here.
+# An entry can go once its version is older than a day; it does no harm meanwhile.
+minimumReleaseAgeExclude:
+  - "@cloudflare/vitest-plugin@1.12.0"
+  - "@cloudflare/workers-utils@0.65.0"
+  - miniflare@5.20261210.0
+  - wrangler@4.174.0
