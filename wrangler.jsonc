@@ -1,8 +1,17 @@
-// Deliberately absent: an account, an address (routes, workers.dev), storage and secrets.
+// Deliberately absent: an account, an address (routes, workers.dev) and secrets. The Apple
+// key, key ID, team and app identifier are Worker secrets the owner sets (see README.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hulahoop-push-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "send_metrics": false
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "INSTALLATIONS", "class_name": "Installation" },
+      { "name": "REGISTRATION_GATES", "class_name": "RegistrationGate" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Installation", "RegistrationGate"] }],
+  "vars": { "DAILY_LIMIT": "200", "REGISTRATIONS_PER_ADDRESS_PER_DAY": "5" }
 }
