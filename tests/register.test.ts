@@ -5,6 +5,10 @@ import { runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env, installationId, registerFrom, sha256Hex, storedIn } from "./helpers";
 
+// The fixed days below are far in the future on purpose. A gate's alarm is set at the end of
+// its day, and workerd fires an alarm by the real clock, not the faked one: a day already
+// past would fire it at once and clear the count in the middle of a test.
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -65,7 +69,7 @@ describe("POST /v1/register", () => {
 
   it("refuses the sixth registration from one address in a day, with when it lifts", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-16T18:00:00Z"));
+    vi.setSystemTime(new Date("2099-12-16T18:00:00Z"));
 
     for (let n = 1; n <= 5; n++) {
       const response = await registerFrom("192.0.2.10");
@@ -76,7 +80,7 @@ describe("POST /v1/register", () => {
     expect(sixth.status).toBe(429);
     expect(await sixth.json()).toEqual({
       error: "limit_reached",
-      lifts_at: "2026-12-17T00:00:00Z",
+      lifts_at: "2099-12-17T00:00:00Z",
     });
     expect(sixth.headers.get("retry-after")).toBe(String(6 * 60 * 60));
 
@@ -86,13 +90,13 @@ describe("POST /v1/register", () => {
 
   it("lets the address register again the next UTC day", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-16T23:00:00Z"));
+    vi.setSystemTime(new Date("2099-12-16T23:00:00Z"));
     for (let n = 1; n <= 5; n++) {
       await registerFrom("192.0.2.12");
     }
     expect((await registerFrom("192.0.2.12")).status).toBe(429);
 
-    vi.setSystemTime(new Date("2026-12-17T00:00:01Z"));
+    vi.setSystemTime(new Date("2099-12-17T00:00:01Z"));
 
     expect((await registerFrom("192.0.2.12")).status).toBe(201);
   });
@@ -107,12 +111,22 @@ describe("POST /v1/register", () => {
     expect((await registerFrom("2001:db8:aa:2::1")).status).toBe(201);
   });
 
+  it("counts an IPv4 address written as IPv6 as that IPv4 address", async () => {
+    for (let n = 1; n <= 5; n++) {
+      const response = await registerFrom(n % 2 === 0 ? "192.0.2.14" : "::ffff:192.0.2.14");
+      expect(response.status, `registration ${n}`).toBe(201);
+    }
+
+    expect((await registerFrom("::ffff:192.0.2.14")).status).toBe(429);
+    expect((await registerFrom("::ffff:192.0.2.15")).status).toBe(201);
+  });
+
   it("keeps only a count per address per day, deleted by the gate's alarm", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    vi.setSystemTime(new Date("2099-12-16T12:00:00Z"));
     await registerFrom("192.0.2.13");
 
-    const gate = env.REGISTRATION_GATES.idFromName("2026-12-16|192.0.2.13");
+    const gate = env.REGISTRATION_GATES.idFromName("2099-12-16|192.0.2.13");
     const before = await storedIn(env.REGISTRATION_GATES, gate);
     expect(before.map((entry) => entry.name)).toEqual(["count"]);
     expect(before[0]?.value).toBe(1);

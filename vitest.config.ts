@@ -18,10 +18,16 @@ export default defineConfig({
           APNS_KEY_ID: "TESTKEY001",
           APNS_TEAM_ID: "TESTTEAM01",
           APNS_TOPIC: "test.hulahoop.app",
-          TEST_APNS_PUBLIC_JWK: apnsKey.publicKey.export({ format: "jwk" }),
+          // An EC public JWK holds only string members.
+          TEST_APNS_PUBLIC_JWK: apnsKey.publicKey.export({ format: "jwk" }) as Record<
+            string,
+            string
+          >,
         },
       },
     }),
   ],
-  test: { include: ["tests/**/*.test.ts"] },
+  // Two tests make over 200 sends through a Durable Object each, which takes a few seconds
+  // on a busy machine: more than Vitest's default of 5.
+  test: { include: ["tests/**/*.test.ts"], testTimeout: 30_000 },
 });

@@ -1,7 +1,8 @@
 # Working in hulahoop-push-relay
 
 A Cloudflare Worker in TypeScript: the relay through which a Hulahoop server sends push
-notifications to the iPhone and iPad app. Today it answers `GET /health` and nothing else.
+notifications to the iPhone and iPad app. It answers `POST /v1/register`, `POST /v1/send` and
+`GET /health`; the contract a server follows is in `README.md` and changes only with it.
 
 ## Checks
 
