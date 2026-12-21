@@ -15,7 +15,7 @@ const ITEM_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 const PLATFORM_PATTERN = /^[a-z0-9_-]{1,32}$/;
 const ENVIRONMENTS = ["production", "sandbox"] as const;
 const MESSAGE_FIELDS = ["kind", "item", "badge", "devices"];
-const DEVICE_FIELDS = ["platform", "token", "environment"];
+const DEVICE_FIELDS = ["platform", "token", "environment", "sound"];
 
 export type Environment = (typeof ENVIRONMENTS)[number];
 
@@ -23,6 +23,7 @@ export interface Device {
   platform: string;
   token: string;
   environment?: Environment;
+  sound?: boolean;
 }
 
 export interface SendMessage {
@@ -45,7 +46,8 @@ export type Detail =
   | "device_unknown_field"
   | "platform"
   | "token"
-  | "environment";
+  | "environment"
+  | "sound";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; detail: Detail };
 
@@ -92,20 +94,27 @@ function parseDevice(value: unknown): Parsed<Device> {
   if (!hasOnly(value, DEVICE_FIELDS)) {
     return refuse("device_unknown_field");
   }
-  const { platform, token, environment } = value;
+  const { platform, token, environment, sound } = value;
   if (typeof platform !== "string" || !PLATFORM_PATTERN.test(platform)) {
     return refuse("platform");
   }
   if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
     return refuse("token");
   }
-  if (environment === undefined) {
-    return { ok: true, value: { platform, token } };
+  const device: Device = { platform, token };
+  if (environment !== undefined) {
+    if (!ENVIRONMENTS.includes(environment as Environment)) {
+      return refuse("environment");
+    }
+    device.environment = environment as Environment;
   }
-  if (!ENVIRONMENTS.includes(environment as Environment)) {
-    return refuse("environment");
+  if (sound !== undefined) {
+    if (typeof sound !== "boolean") {
+      return refuse("sound");
+    }
+    device.sound = sound;
   }
-  return { ok: true, value: { platform, token, environment: environment as Environment } };
+  return { ok: true, value: device };
 }
 
 function parseDevices(value: unknown): Parsed<Device[]> {

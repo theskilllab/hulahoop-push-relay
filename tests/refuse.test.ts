@@ -35,6 +35,7 @@ const INVALID: Array<[string, unknown]> = [
   ],
   ["an Apple device without environment", message([{ platform: "apple", token: "a".repeat(64) }])],
   ["an unknown environment", message([{ ...appleDevice("a"), environment: "staging" }])],
+  ["a sound that is not a boolean", message([{ ...appleDevice("a"), sound: "default" }])],
   ["a negative badge", message([appleDevice("a")], { badge: -1 })],
   ["a badge over 99999", message([appleDevice("a")], { badge: 100000 })],
   ["a fractional badge", message([appleDevice("a")], { badge: 1.5 })],

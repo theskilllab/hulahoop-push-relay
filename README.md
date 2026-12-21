@@ -61,10 +61,13 @@ Header: `Authorization: Bearer <key>`.
 - `badge`: an integer from 0 to 99999.
 - `devices`: 1 to 20 entries. Each has exactly `platform` (`^[a-z0-9_-]{1,32}$`), `token`
   (a string of 1 to 4096 characters) and, optionally, `environment` (`production` or
-  `sandbox`). Any other key is refused. These rules hold for every platform, known or not.
+  `sandbox`) and `sound` (`true` or `false`; absent means `true`). Any other key is
+  refused. These rules hold for every platform, known or not.
 - For `apple`: `environment` is required (`sandbox` for a development build, `production`
   otherwise), and `token` must be 64 to 200 hex characters. An `apple` device that breaks
   this fails the whole request as `invalid_request`.
+- `sound`: `false` delivers the notification without a sound; the alert and the badge are
+  unchanged. A value that is not a boolean is refused.
 
 The kinds, and what the device shows (no title is sent, so iOS shows the app's name):
 
@@ -89,8 +92,8 @@ Answers:
     token and does not retry this notification.
 - `400` `{"error": "invalid_request", "detail": "<which part>"}`. `detail` is one of
   `body_too_large`, `body_not_json`, `body`, `unknown_field`, `kind`, `item`, `badge`,
-  `devices`, `device`, `device_unknown_field`, `platform`, `token`, `environment`. It
-  never repeats a value from the request.
+  `devices`, `device`, `device_unknown_field`, `platform`, `token`, `environment`,
+  `sound`. It never repeats a value from the request.
 - `401` `{"error": "unknown_key"}`: no header, a malformed key, or a key the relay does
   not know. The server registers again.
 - `429` `{"error": "limit_reached", "lifts_at": "<RFC 3339, the next UTC midnight>"}`, with
@@ -112,6 +115,16 @@ an expiry a day later. Body:
 ```json
 {
   "aps": { "alert": { "body": "A task has a question for you" }, "badge": 3, "sound": "default" },
+  "kind": "question",
+  "item": "<item>"
+}
+```
+
+For a device with `"sound": false`, `aps` carries no `sound`:
+
+```json
+{
+  "aps": { "alert": { "body": "A task has a question for you" }, "badge": 3 },
   "kind": "question",
   "item": "<item>"
 }
