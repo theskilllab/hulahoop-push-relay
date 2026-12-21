@@ -129,6 +129,11 @@ async function send(
     return "failed";
   }
   const { kind, item, badge, now } = notification;
+  const aps = {
+    alert: { body: SENTENCES[kind] },
+    badge,
+    ...(device.sound === false ? {} : { sound: "default" }),
+  };
   try {
     const response = await fetch(`${HOSTS[device.environment]}/3/device/${device.token}`, {
       method: "POST",
@@ -140,11 +145,7 @@ async function send(
         "apns-expiration": String(Math.floor(now / 1000) + EXPIRATION_SECONDS),
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        aps: { alert: { body: SENTENCES[kind] }, badge, sound: "default" },
-        kind,
-        item,
-      }),
+      body: JSON.stringify({ aps, kind, item }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     return await statusOf(response);
